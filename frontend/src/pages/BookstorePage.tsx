@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import CartSummary from '../components/CartSummary'
 import { BROWSE_STORAGE_KEY, useCart } from '../context/CartContext'
+import { API_BOOKS_BASE } from '../config/api'
 import type { Book, BrowseSnapshot } from '../types/book'
 
-const API_BASE = 'http://localhost:5145/api/books'
+const API_BASE = API_BOOKS_BASE
 
 export default function BookstorePage() {
   const navigate = useNavigate()
@@ -134,6 +135,12 @@ export default function BookstorePage() {
             >
               Quick cart
             </button>
+            <Link
+              to="/adminbooks"
+              className="btn btn-outline-dark btn-sm"
+            >
+              Admin books
+            </Link>
             <Link
               to="/cart"
               className="btn btn-primary position-relative"
