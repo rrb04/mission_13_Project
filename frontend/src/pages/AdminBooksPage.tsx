@@ -15,6 +15,13 @@ const emptyInput = (): BookInput => ({
   price: 0,
 })
 
+/** Display for edit mode (2 decimal cents; whole dollars without “.00”). */
+function formatPriceForInput(price: number): string {
+  if (!Number.isFinite(price)) return ''
+  const rounded = Math.round(price * 100) / 100
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2)
+}
+
 export default function AdminBooksPage() {
   const modalRef = useRef<HTMLDivElement>(null)
   const modalInstanceRef = useRef<Modal | null>(null)
@@ -28,6 +35,8 @@ export default function AdminBooksPage() {
   const [modalMode, setModalMode] = useState<'add' | 'edit'>('add')
   const [editingId, setEditingId] = useState<number | null>(null)
   const [form, setForm] = useState<BookInput>(emptyInput)
+  /** String state so the price field can be empty while typing (avoids `number` + `|| 0` bugs). */
+  const [priceStr, setPriceStr] = useState('')
 
   const loadBooks = useCallback(async () => {
     setLoading(true)
@@ -77,6 +86,7 @@ export default function AdminBooksPage() {
     setModalMode('add')
     setEditingId(null)
     setForm(emptyInput())
+    setPriceStr('')
     setFormError('')
     modalInstanceRef.current?.show()
   }
@@ -94,6 +104,7 @@ export default function AdminBooksPage() {
       pageCount: book.pageCount,
       price: book.price,
     })
+    setPriceStr(formatPriceForInput(book.price))
     setFormError('')
     modalInstanceRef.current?.show()
   }
@@ -101,6 +112,12 @@ export default function AdminBooksPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setFormError('')
+
+    const parsedPrice = parseFloat(priceStr.trim().replace(',', '.'))
+    if (priceStr.trim() === '' || Number.isNaN(parsedPrice) || parsedPrice < 0) {
+      setFormError('Enter a valid price (0 or greater).')
+      return
+    }
 
     const payload: BookInput = {
       ...form,
@@ -111,7 +128,7 @@ export default function AdminBooksPage() {
       classification: form.classification.trim(),
       category: form.category.trim(),
       pageCount: Number(form.pageCount),
-      price: Number(form.price),
+      price: parsedPrice,
     }
 
     if (
@@ -407,17 +424,18 @@ export default function AdminBooksPage() {
                     </label>
                     <input
                       id="admin-price"
-                      type="number"
-                      min={0}
-                      step="0.01"
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
                       className="form-control"
-                      value={form.price}
-                      onChange={(e) =>
-                        setForm((f) => ({
-                          ...f,
-                          price: Number(e.target.value) || 0,
-                        }))
-                      }
+                      placeholder="0.00"
+                      value={priceStr}
+                      onChange={(e) => {
+                        const v = e.target.value
+                        if (v === '' || /^\d*\.?\d*$/.test(v)) {
+                          setPriceStr(v)
+                        }
+                      }}
                       required
                     />
                   </div>
