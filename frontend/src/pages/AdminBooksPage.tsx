@@ -35,8 +35,9 @@ export default function AdminBooksPage() {
   const [modalMode, setModalMode] = useState<'add' | 'edit'>('add')
   const [editingId, setEditingId] = useState<number | null>(null)
   const [form, setForm] = useState<BookInput>(emptyInput)
-  /** String state so the price field can be empty while typing (avoids `number` + `|| 0` bugs). */
+  /** String state so price / page count can be cleared while typing (same issue as `type="number"` + coercion). */
   const [priceStr, setPriceStr] = useState('')
+  const [pageCountStr, setPageCountStr] = useState('')
 
   const loadBooks = useCallback(async () => {
     setLoading(true)
@@ -87,6 +88,7 @@ export default function AdminBooksPage() {
     setEditingId(null)
     setForm(emptyInput())
     setPriceStr('')
+    setPageCountStr('')
     setFormError('')
     modalInstanceRef.current?.show()
   }
@@ -105,6 +107,7 @@ export default function AdminBooksPage() {
       price: book.price,
     })
     setPriceStr(formatPriceForInput(book.price))
+    setPageCountStr(String(book.pageCount))
     setFormError('')
     modalInstanceRef.current?.show()
   }
@@ -119,6 +122,16 @@ export default function AdminBooksPage() {
       return
     }
 
+    const parsedPageCount = parseInt(pageCountStr.trim(), 10)
+    if (
+      pageCountStr.trim() === '' ||
+      Number.isNaN(parsedPageCount) ||
+      parsedPageCount < 1
+    ) {
+      setFormError('Enter a valid page count (whole number 1 or greater).')
+      return
+    }
+
     const payload: BookInput = {
       ...form,
       title: form.title.trim(),
@@ -127,7 +140,7 @@ export default function AdminBooksPage() {
       isbn: form.isbn.trim(),
       classification: form.classification.trim(),
       category: form.category.trim(),
-      pageCount: Number(form.pageCount),
+      pageCount: parsedPageCount,
       price: parsedPrice,
     }
 
@@ -405,16 +418,18 @@ export default function AdminBooksPage() {
                     </label>
                     <input
                       id="admin-pages"
-                      type="number"
-                      min={1}
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
                       className="form-control"
-                      value={form.pageCount}
-                      onChange={(e) =>
-                        setForm((f) => ({
-                          ...f,
-                          pageCount: Number(e.target.value) || 0,
-                        }))
-                      }
+                      placeholder="1"
+                      value={pageCountStr}
+                      onChange={(e) => {
+                        const v = e.target.value
+                        if (v === '' || /^\d+$/.test(v)) {
+                          setPageCountStr(v)
+                        }
+                      }}
                       required
                     />
                   </div>
