@@ -10,6 +10,9 @@ export type Book = {
   price: number
 }
 
+/** Payload for create/update (no BookId). */
+export type BookInput = Omit<Book, 'bookId'>
+
 export type BrowseSnapshot = {
   pageNum: number
   pageSize: number
